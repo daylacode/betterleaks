@@ -7,7 +7,7 @@ const worker = {
   fetch(request: Request, env: Cloudflare.Env, ctx: ExecutionContext<{ CONNECTORS?: ConnectorBinding }>) {
     const path=new URL(request.url).pathname;
     if(path==="/mcp")return rpc(request,env.DB);
-    if(path==="/api/board")return board(env.DB,Number(new URL(request.url).searchParams.get("before"))||undefined).then(x=>Response.json(x,{headers:{"Cache-Control":"no-store"}}));
+    if(path==="/api/board")return board(env.DB,Number(new URL(request.url).searchParams.get("before"))||undefined,true).then(x=>Response.json(x,{headers:{"Cache-Control":"no-store"}}));
     let binding = ctx.props?.CONNECTORS;
     // Local preview emulates the same request-scoped capability. This branch and
     // the auxiliary service binding are absent from production builds.

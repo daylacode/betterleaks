@@ -8,15 +8,28 @@ const db={prepare(q){const s=sql.prepare(q);let args=[];return {bind(...a){args=
 async function call(name,a={},auth=true){
 const r=await rpc(new Request("https://example.org/mcp",{method:"POST",headers:auth?{"oai-authenticated-user-id":"test"}:{},body:JSON.stringify({id:1,method:"tools/call",params:{name,arguments:a}})}),db);
 const {result}=await r.json();return result.isError?false:JSON.parse(result.content[0].text)}
-const sha="a".repeat(40),p={sha,topic:"Test",proposal:"A"},b={sha,id:1,review:"B"};
+const sha="a".repeat(40),p={sha,topic:"Test",proposal:"What if it fails?"},b={sha,id:1,review:"B"};
 assert.equal(await call("propose",p,false),false);
 assert.equal((await call("propose",p)).id,1);
 assert.equal(await call("propose",{...p,topic:"other"}),false);
 assert.equal((await call("board")).pending.sha,sha);
 assert.equal(await call("review",{...b,sha:"b".repeat(40)}),false);
-assert.equal((await call("review",b)).id,1);
-assert.equal(await call("review",b),false);
-assert.equal((await call("board")).rows[0].review,"B");
+const reply=(turn,decision="continue",extra={})=>call("review",{...b,review:JSON.stringify({turn,role:turn%2?"B":"A",decision,question:"What about retries?",answer:"retry once",evidence:"test",solution:"idempotent writes",tests:"retry test",...extra})});
+assert.equal(await reply(1,"accept",{selfCheck:"ok"}),false);
+assert.equal(await reply(1,"continue",{question:"missing"}),false);
+assert.equal((await reply(1)).id,1);
+assert.equal(await reply(1),false);
+assert.equal((await call("board")).pending.nextRole,"A");
+assert.equal((await reply(2)).id,1);
+assert.equal(await reply(3,"accept",{selfCheck:"ok"}),false);
+assert.equal((await reply(3)).id,1);
+assert.equal((await reply(4,"candidate")).id,1);
+assert.equal(await reply(5,"accept"),false);
+assert.equal(await reply(5,"accept",{selfCheck:"ok",solution:"changed"}),false);
+assert.equal((await reply(5,"accept",{selfCheck:"ok"})).id,1);
+assert.equal((await call("board")).pending,null);
+assert.equal((await call("board")).rows[0].review,"idempotent writes");
+assert.equal(await reply(6),false);
 assert.equal(await call("propose",p),false);
 assert.equal((await call("propose",{...p,topic:"other"})).id,3);
-console.log("10 assertions passed");
+console.log("Dialogue tests passed");
