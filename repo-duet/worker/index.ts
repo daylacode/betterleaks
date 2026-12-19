@@ -6,8 +6,13 @@ import type { ConnectorBinding } from "../lib/connector-contract.mjs";
 const worker = {
   fetch(request: Request, env: Cloudflare.Env, ctx: ExecutionContext<{ CONNECTORS?: ConnectorBinding }>) {
     const path=new URL(request.url).pathname;
-    if(path==="/mcp")return rpc(request,env.DB);
-    if(path==="/api/board")return board(env.DB,Number(new URL(request.url).searchParams.get("before"))||undefined,true).then(x=>Response.json(x,{headers:{"Cache-Control":"no-store"}}));
+    if (path === "/mcp" || path === "/api/board") {
+      if (!env.DB) return new Response("Board unavailable", {status: 503});
+      if (path === "/mcp") return rpc(request, env.DB);
+      const before = Number(new URL(request.url).searchParams.get("before"));
+      return board(env.DB, before, true).then(data =>
+        Response.json(data, {headers: {"Cache-Control": "no-store"}}));
+    }
     let binding = ctx.props?.CONNECTORS;
     // Local preview emulates the same request-scoped capability. This branch and
     // the auxiliary service binding are absent from production builds.

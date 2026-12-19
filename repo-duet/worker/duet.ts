@@ -15,9 +15,10 @@ function present(row:any,full:boolean){
     nextRole:row.review?null:turns.length%2?"A":"B"};
 }
 export async function board(db:D1Database,before=Number.MAX_SAFE_INTEGER,full=false){
+  if (!Number.isSafeInteger(before) || before <= 0) before = Number.MAX_SAFE_INTEGER;
   const open=await db.prepare("SELECT * FROM ideas WHERE review IS NULL ORDER BY id LIMIT 1").first();
-  const rows=await db.prepare("SELECT * FROM ideas WHERE id<? ORDER BY id DESC LIMIT 30").bind(before).all();
-  return {repo,pending:present(open,full),rows:rows.results.map(r=>present(r,full))};
+  const rows=await db.prepare("SELECT * FROM ideas WHERE id<? ORDER BY id DESC LIMIT 31").bind(before).all();
+  return {repo,pending:present(open,full),hasOlder:rows.results.length>30,rows:rows.results.slice(0,30).map(r=>present(r,full))};
 }
 export async function rpc(req:Request,db:D1Database){
 if(req.method!=="POST")return new Response(null,{status:405});
